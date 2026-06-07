@@ -23,6 +23,11 @@ function getOrg(req) {
   return (req.query.org || process.env.GITHUB_ORG || '').trim();
 }
 
+function validateYearMonth(year, month) {
+  if (year && !/^\d{4}$/.test(year)) throw Object.assign(new Error('Invalid year'), { status: 400 });
+  if (month && !/^(0?[1-9]|1[0-2])$/.test(month)) throw Object.assign(new Error('Invalid month'), { status: 400 });
+}
+
 function githubHeaders() {
   return {
     Accept: 'application/vnd.github+json',
@@ -39,7 +44,8 @@ async function githubFetch(url, cacheKey) {
 
   if (!res.ok) {
     const body = await res.text().catch(() => '');
-    const err = new Error(`GitHub API returned ${res.status}: ${body}`);
+    console.error(`GitHub API error ${res.status}: ${body}`);
+    const err = new Error(`GitHub API request failed (${res.status})`);
     err.status = res.status;
     throw err;
   }
@@ -86,8 +92,11 @@ router.get('/billing/seats', async (req, res) => {
     let allSeats = [];
     let page = 1;
     const perPage = 100;
+    const MAX_PAGES = 50;
 
     while (true) {
+      if (page > MAX_PAGES) throw Object.assign(new Error('Seat pagination exceeded limit'), { status: 500 });
+
       const url =
         `${GITHUB_API}/orgs/${encodeURIComponent(org)}/copilot/billing/seats` +
         `?per_page=${perPage}&page=${page}`;
@@ -95,7 +104,8 @@ router.get('/billing/seats', async (req, res) => {
       const ghRes = await fetch(url, { headers: githubHeaders() });
       if (!ghRes.ok) {
         const body = await ghRes.text().catch(() => '');
-        const err = new Error(`GitHub API returned ${ghRes.status}: ${body}`);
+        console.error(`GitHub API error ${ghRes.status}: ${body}`);
+        const err = new Error(`GitHub API request failed (${ghRes.status})`);
         err.status = ghRes.status;
         throw err;
       }
@@ -124,6 +134,7 @@ router.get('/billing/ai-credits', async (req, res) => {
     if (!org) return res.status(400).json({ error: 'org is required' });
 
     const { year, month } = req.query;
+    validateYearMonth(year, month);
     const params = new URLSearchParams();
     if (year) params.set('year', year);
     if (month) params.set('month', month);
@@ -147,6 +158,7 @@ router.get('/billing/sku-rollup', async (req, res) => {
     if (!org) return res.status(400).json({ error: 'org is required' });
 
     const { year, month } = req.query;
+    validateYearMonth(year, month);
     const params = new URLSearchParams();
     if (year) params.set('year', year);
     if (month) params.set('month', month);
@@ -170,6 +182,7 @@ router.get('/billing/historical', async (req, res) => {
     if (!org) return res.status(400).json({ error: 'org is required' });
 
     const { year, month } = req.query;
+    validateYearMonth(year, month);
     const params = new URLSearchParams();
     if (year) params.set('year', year);
     if (month) params.set('month', month);
