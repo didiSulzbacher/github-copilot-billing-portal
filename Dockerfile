@@ -15,6 +15,9 @@ COPY backend/ ./backend/
 # Copy compiled frontend assets into the location Express expects
 COPY --from=frontend-build /app/frontend/dist ./frontend/dist
 
+RUN addgroup -g 1000 appuser && adduser -D -u 1000 -G appuser appuser
+USER appuser
+
 EXPOSE 3001
 ENV NODE_ENV=production
 

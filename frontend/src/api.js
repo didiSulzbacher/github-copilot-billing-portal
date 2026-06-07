@@ -12,10 +12,19 @@ function pause(ms = 500) {
 }
 
 async function apiFetch(path) {
-  const res = await fetch(`/api${path}`);
-  const body = await res.json().catch(() => ({ error: res.statusText }));
-  if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
-  return body;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
+  try {
+    const res = await fetch(`/api${path}`, { signal: controller.signal });
+    const body = await res.json().catch(() => ({ error: res.statusText }));
+    if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+    return body;
+  } catch (err) {
+    if (err.name === 'AbortError') throw new Error('Request timed out');
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export const fetchConfig = async () => {

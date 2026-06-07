@@ -1,18 +1,25 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const morgan = require('morgan');
 const path = require('path');
 const billingRouter = require('./routes/billing');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 
+app.use(helmet());
+app.use(morgan('combined'));
+app.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 200, standardHeaders: true, legacyHeaders: false }));
+
 // In development the frontend dev server runs on a different port
 if (process.env.NODE_ENV !== 'production') {
   app.use(cors({ origin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173' }));
 }
 
-app.use(express.json());
+app.use(express.json({ limit: '10kb' }));
 
 app.use('/api', billingRouter);
 
