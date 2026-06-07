@@ -31,9 +31,22 @@ Environment variables live in `.env` (gitignored). Copy `.env.example` and fill 
 | `backend/routes/billing.js` | All GitHub API proxy routes + caching |
 | `backend/cache.js` | In-memory TTL cache (10 min default) |
 | `frontend/src/credits.js` | Promo/standard credit allowance constants — **edit here** if the promotional window changes |
-| `frontend/src/api.js` | Frontend API client (calls `/api/*` only) |
+| `frontend/src/api.js` | Frontend API client (calls `/api/*` only); reads `VITE_DEMO` to switch to mock data |
+| `frontend/src/mockData.js` | Realistic mock responses used exclusively in demo mode |
 | `frontend/src/App.jsx` | Root component, period selector state, parallel data fetching |
 | `frontend/src/components/HeaderSummary.jsx` | Allowance math, progress bar, projection |
+
+## Demo mode (no token required)
+
+Create `frontend/.env.local` (gitignored) with:
+
+```
+VITE_DEMO=true
+```
+
+Then start the frontend dev server normally. All API calls return mock data from `frontend/src/mockData.js` — no backend or GitHub token needed. Delete the file to return to live mode.
+
+`VITE_DEMO` is a Vite build-time variable. It is only ever `true` when you explicitly set it in `.env.local`; it is `undefined` (falsy) in every other environment including production Docker builds.
 
 ## Business logic
 

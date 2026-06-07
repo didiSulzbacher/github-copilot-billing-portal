@@ -44,11 +44,22 @@ Use the `githubFetch(url, cacheKey)` helper in `backend/routes/billing.js` — i
 
 ## Environment variables
 
-| Variable | Where used |
-|---|---|
-| `GITHUB_TOKEN` | Backend only (`backend/routes/billing.js`) |
-| `GITHUB_ORG` | Backend only — surfaced to frontend via `GET /api/config` (org name only, never the token) |
-| `PORT` | Backend server port (default 3001) |
+| Variable | Where used | Notes |
+|---|---|---|
+| `GITHUB_TOKEN` | Backend only (`backend/routes/billing.js`) | Never touch in frontend code |
+| `GITHUB_ORG` | Backend only — surfaced via `GET /api/config` (org name only, never the token) | |
+| `PORT` | Backend server port (default 3001) | |
+| `VITE_DEMO` | Frontend build only (`frontend/src/api.js`) | Set to `true` in `frontend/.env.local` for mock data; never set in production |
+
+## Demo mode
+
+When `VITE_DEMO=true` (set in `frontend/.env.local`, which is gitignored), `api.js` imports from `frontend/src/mockData.js` instead of calling the backend. This lets the UI be developed and previewed without a real GitHub token.
+
+Rules for working with demo mode:
+- All mock data lives in `mockData.js` — do not scatter inline fixtures elsewhere.
+- `VITE_DEMO` is a Vite build-time constant; it is `undefined` in production unless explicitly set.
+- Never commit `frontend/.env.local` or any file that sets `VITE_DEMO=true`.
+- When adding a new API call, add both a real fetch path and a mock branch in `api.js`, and add the corresponding mock fixture to `mockData.js`.
 
 ## What this portal must never do
 
